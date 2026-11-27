@@ -1,0 +1,46 @@
+name: Compilar PS2 ELF
+
+on:
+  workflow_dispatch: # Permite rodar manualmente pelo celular
+
+jobs:
+  build-ps2:
+    runs-on: ubuntu-latest
+    container:
+      image: ps2dev/ps2dev:latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Verificar compilador PS2 (ee-gcc)
+        run: |
+          ee-gcc --version
+          echo "Ambiente PS2SDK pronto!"
+
+      - name: Compilar teste inicial PS2
+        run: |
+          mkdir -p ps2_port
+          cat << 'EOF' > ps2_port/main.c
+          #include <stdio.h>
+          #include <tamtypes.h>
+          #include <kernel.h>
+          #include <sifrpc.h>
+
+          int main(int argc, char *argv[]) {
+              SifInitRpc(0);
+              printf("Mario Party 4 PS2 Port - Inicializado com sucesso!\n");
+              while(1) {
+                  // Loop principal
+              }
+              return 0;
+          }
+          EOF
+          ee-gcc -I$PS2SDK/ee/include -I$PS2SDK/common/include -L$PS2SDK/ee/lib ps2_port/main.c -lkernel -o ps2_port/mp4_test.elf
+
+      - name: Disponibilizar arquivo .ELF para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: mp4-ps2-elf
+          path: ps2_port/mp4_test.elf
+          
